@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attack on Titan - ODM Battle</title>
+<style>
+:root{
+ --bg:#142126;--panel:#26383b;--brown:#52675b;
+ --light:#a7b49b;--cream:#e6dfc7;--red:#a64e43;
+ --olive:#75876b;--steel:#73999a;--gold:#d8b779;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:radial-gradient(ellipse at top,#344d4d 0%,var(--bg) 72%);color:var(--cream);font-family:monospace;
+ min-height:100vh;display:flex;justify-content:center;
+ align-items:center;padding:12px;
+}
+.game{
+ width:100%;max-width:1050px;background:linear-gradient(145deg,#304448,#202f33);
+ border:4px solid #718477;padding:18px;
+ box-shadow:8px 8px #0b1518,inset 0 0 0 2px #40564c;
+}
+header{text-align:center;margin-bottom:15px}
+h1{font-size:26px;letter-spacing:4px;color:#e8e2ce;text-shadow:3px 3px #344d47,5px 5px #142126}
+header p{font-size:11px;color:#bdc9ad;margin-top:7px;letter-spacing:2px}
+button{
+ background:var(--brown);color:var(--cream);
+ border:3px solid var(--light);padding:12px;
+ font-family:monospace;font-weight:bold;cursor:pointer;
+}
+button:hover{background:var(--red)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.screen{display:none}
+.screen.active{display:block}
+.section-title{text-align:center;margin:18px 0 8px;font-size:17px}
+.subtitle{text-align:center;color:var(--light);font-size:11px;margin-bottom:17px}
+.cards{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+}
+.card{
+ background:linear-gradient(145deg,#1b2b30,#2a3d3d);border:3px solid #52695d;
+ padding:9px;text-align:center;cursor:pointer;transition:.15s;
+ min-width:0;
+}
+.card:hover,.card.selected{
+ border-color:var(--gold);background:linear-gradient(145deg,#40554b,#293d3d);
+ transform:translateY(-3px);box-shadow:0 0 0 2px #b89a68,0 8px 18px #0b1518;
+}
+.card h3{font-size:12px;margin:8px 0}
+.card p{font-size:9px;color:var(--light);line-height:1.6}
+.preview{height:105px;background:#625b49;position:relative;overflow:hidden}
+.preview canvas{width:100%;height:100%;image-rendering:pixelated}
+.stats{text-align:left;font-size:9px;margin-top:9px;color:var(--light)}
+.statbar{height:5px;background:#111;margin:4px 0 7px}
+.statbar i{display:block;height:100%;background:#9b9569}
+.map-card .map-preview{height:82px;display:flex;align-items:center;justify-content:center;font-size:38px;image-rendering:pixelated;background:linear-gradient(180deg,#526b70,#8b927c);border:2px solid #718477}
+.map-card p{min-height:28px}
+.start{text-align:center;margin:20px}
+.start button{padding:15px 30px;font-size:13px}
+.hud{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+ margin-bottom:12px;font-size:10px;
+}
+.bar{height:13px;background:#171511;border:2px solid var(--brown);margin-top:5px}
+.fill{height:100%;transition:width .15s}
+.hp{background:linear-gradient(90deg,#66885c,#b3c17b)}.enemyhp{background:linear-gradient(90deg,#853e39,#d36d55)}
+.gas{background:linear-gradient(90deg,#477e83,#a0c9bd)}
+canvas#gameCanvas{
+ display:block;width:100%;height:auto;
+ border:4px solid #718477;background:#536b68;
+ image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 8px 22px #0b1518;
+}
+.message{
+ text-align:center;background:#211e19;border:2px solid var(--brown);
+ padding:11px;margin-top:10px;font-size:12px;min-height:42px;
+}
+.message small{display:block;color:var(--light);margin-top:5px}
+.message{background:linear-gradient(90deg,#17272c,#2c4140);border-color:#61796c}
+.instructions{background:#1b2b30;border-color:#52695d}
+button{box-shadow:inset 0 0 0 1px #a5b398,0 3px 0 #172326;transition:transform .12s,filter .12s}
+button:active{transform:translateY(2px);filter:brightness(1.15)}
+.actions{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;
+}
+.actions button{font-size:10px}
+#transformBtn{background:#764338;border-color:#c08c66}
+#hookBtn{background:#435e61;border-color:#8bb3b0}
+.instructions{
+ border:2px solid var(--brown);padding:11px;margin-top:13px;
+ font-size:10px;line-height:2;color:var(--light);
+}
+.instructions strong{color:var(--cream)}
+.mobile{display:none;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:12px}
+.mobile button{min-width:47px;min-height:45px}
+@media(max-width:600px){
+ body{padding:3px}.game{padding:8px}
+ h1{font-size:18px}
+ .cards{gap:5px}.card{padding:5px}
+ .card h3{font-size:9px}.card p,.stats{font-size:8px}
+ .preview{height:75px}.map-card .map-preview{height:58px;font-size:27px}
+ .hud{gap:4px;font-size:8px}
+ .actions button{font-size:8px;padding:9px 6px}
+ .mobile{display:flex}
+}
+
+/* ===== INTERFAZ RENOVADA: CUARTEL GENERAL ===== */
+:root{
+ --bg:#0b1419;--panel:#17272d;--brown:#354b4c;--light:#b8c5b2;
+ --cream:#f0ead8;--red:#a84e43;--olive:#758d70;--steel:#82a8a6;--gold:#e1bd78;
+}
+body{
+ background:radial-gradient(ellipse at 50% -18%,#50675e 0%,#1b3035 36%,#091217 78%);
+ align-items:flex-start;padding:28px 16px 40px;
+}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;
+ background:linear-gradient(90deg,transparent 49.8%,#91a69a 50%,transparent 50.2%),
+ repeating-linear-gradient(0deg,transparent 0 39px,#82948b 40px,transparent 41px);}
+.game{
+ position:relative;max-width:1120px;padding:24px 26px 26px;border:1px solid #718477;
+ background:linear-gradient(145deg,rgba(35,56,59,.98),rgba(12,25,30,.98));
+ box-shadow:0 24px 70px #03090c,0 0 0 6px rgba(7,15,18,.55),inset 0 0 0 1px #52695d;
+}
+.game:before,.game:after{content:"";position:absolute;width:18px;height:18px;border-color:var(--gold);opacity:.85;pointer-events:none}
+.game:before{top:7px;left:7px;border-top:2px solid;border-left:2px solid}
+.game:after{right:7px;bottom:7px;border-right:2px solid;border-bottom:2px solid}
+header{position:relative;padding:13px 10px 18px;margin-bottom:20px;border-bottom:1px solid #52695d}
+header:before{content:"CORPS OF SURVEY";display:block;color:var(--gold);font-size:9px;letter-spacing:4px;margin-bottom:9px}
+h1{font-size:clamp(25px,4vw,36px);letter-spacing:6px;color:#f4eedc;text-shadow:2px 2px #52695d,4px 4px #0b1518}
+header p{font-size:10px;letter-spacing:3px;color:#b8c9b8}
+.section-title{display:flex;align-items:center;gap:12px;text-align:left;font-size:15px;letter-spacing:2px;margin:27px 0 7px;color:#f0e7d0}
+.section-title:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#9c895f,transparent)}
+.subtitle{text-align:left;margin:0 0 13px 0;padding-left:1px;color:#aabbb0;font-size:10px;letter-spacing:.5px}
+.cards{gap:13px}
+.card{
+ position:relative;overflow:hidden;padding:11px;background:linear-gradient(145deg,#20353a,#142329);
+ border:1px solid #526c62;box-shadow:inset 0 1px 0 rgba(230,223,199,.07),0 5px 12px rgba(0,0,0,.2);
+ transition:transform .18s,border-color .18s,box-shadow .18s,background .18s;
+}
+.card:before{content:"";position:absolute;top:0;left:0;width:25px;height:3px;background:#738c76;transition:width .18s}
+.card:hover,.card.selected{border-color:var(--gold);background:linear-gradient(145deg,#3b5148,#1c3335);transform:translateY(-3px);box-shadow:0 0 0 1px rgba(225,189,120,.35),0 10px 22px #071014}
+.card.selected:before{width:100%;background:var(--gold)}
+.card.selected:after{content:"✓ SELECCIONADO";position:absolute;right:8px;top:8px;padding:4px 6px;background:#d8b779;color:#172326;font-size:8px;font-weight:bold;letter-spacing:.6px}
+.card h3{font-size:11px;letter-spacing:1px;color:#f1e8d2;margin:10px 0 6px}
+.card p{font-size:9px;line-height:1.6;color:#b3c2b5}
+.preview{height:112px;background:linear-gradient(180deg,#526b70,#7e8872);border:1px solid #718477}
+.preview canvas{image-rendering:pixelated}
+.stats{font-size:9px;color:#c0c9b5;margin-top:10px;letter-spacing:.5px}
+.statbar{height:6px;background:#0b1419;border:1px solid #40534b}
+.statbar i{background:linear-gradient(90deg,#718c6d,#d7bd7d)}
+.map-card .map-preview{height:94px;border:1px solid #819286;font-size:42px;filter:saturate(.85)}
+.map-card p{min-height:29px}
+.start{margin:27px 0 7px;padding:18px 12px;border-top:1px solid #52695d;background:linear-gradient(90deg,transparent,#243b3a 50%,transparent)}
+.start button{min-width:min(100%,330px);padding:16px 26px;font-size:12px;letter-spacing:1.5px;color:#172326;background:linear-gradient(180deg,#ead39c,#c5a36b);border:1px solid #f1dfb6;box-shadow:0 4px 0 #755e3d,0 8px 18px #071014,inset 0 1px #fff0c8}
+.start button:hover{background:linear-gradient(180deg,#f5e5bb,#d4b77e);filter:brightness(1.05)}
+.hud{gap:12px;margin-bottom:14px}
+.hud>div{padding:10px 12px;background:linear-gradient(145deg,#20363a,#142329);border:1px solid #61776b;color:#e8e1cd;letter-spacing:1px;box-shadow:inset 0 1px rgba(255,255,255,.06)}
+.bar{height:12px;border:1px solid #53675c;background:#080f12}
+canvas#gameCanvas{border:2px solid #91a18b;box-shadow:0 12px 28px #050c0f,0 0 0 4px #17272b}
+.message{margin-top:16px;border:1px solid #8a7958;background:linear-gradient(90deg,#17272c,#344743,#17272c);font-size:13px;letter-spacing:1px;color:#f1e8d2}
+.message small{font-size:10px;color:#bdcbb9;letter-spacing:.3px}
+.actions{gap:9px;margin-top:15px}
+.actions button,.mobile button{border:1px solid #82968a;background:linear-gradient(180deg,#405a56,#263c3d);padding:11px 13px;color:#f0ead8;box-shadow:0 3px 0 #0b1518,inset 0 1px rgba(255,255,255,.1);letter-spacing:.3px}
+.actions button:hover,.mobile button:hover{background:linear-gradient(180deg,#637d6d,#354d49)}
+#transformBtn{background:linear-gradient(180deg,#995747,#633a35);border-color:#d09a75}
+#hookBtn{background:linear-gradient(180deg,#527779,#304f52);border-color:#9abcb4}
+.instructions{background:linear-gradient(110deg,#17272c,#203638);border:1px solid #52695d;padding:14px 16px;color:#bdcbbd;line-height:2.1}
+.instructions strong{color:var(--gold);letter-spacing:1.5px}
+@media(max-width:700px){
+ body{padding:8px 5px 24px}.game{padding:16px 11px 18px;border-width:1px}
+ header{padding:10px 4px 14px}h1{letter-spacing:3px}header p{font-size:8px;letter-spacing:1.5px}
+ .section-title{font-size:12px;letter-spacing:1px;margin-top:22px}
+ .cards{gap:7px}.card{padding:7px}.card h3{font-size:9px;letter-spacing:.3px}.card p{font-size:8px}
+ .card.selected:after{font-size:6px;right:4px;top:4px;padding:3px}
+ .preview{height:78px}.map-card .map-preview{height:62px;font-size:29px}
+ .stats{font-size:7px}.statbar{height:4px}.map-card p{min-height:35px}
+ .hud{grid-template-columns:1fr 1fr;gap:6px}.hud>div{padding:7px;font-size:8px}
+ .hud>div:last-child{grid-column:span 2}
+ .actions{gap:6px}.actions button{flex:1 1 30%;font-size:8px;padding:10px 5px}
+ .instructions{font-size:8px;padding:10px;line-height:1.9}
+}
+@media(max-width:380px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.section-title{font-size:11px}.card.selected:after{content:"✓"}}
+
+</style>
+</head>
+<body>
+<div class="game">
+
+<header>
+<h1>ATTACK ON TITAN</h1>
+<p>ODM BATTLE · TITAN HUNT · PIXEL EDITION</p>
+</header>
+
+<!-- SELECCIÓN -->
+<section id="selection" class="screen active">
+<h2 class="section-title">01 · ELIGE TU SOLDADO</h2>
+<p class="subtitle">Selecciona al miembro del Cuerpo de Exploración.</p>
+
+<div class="cards">
+ <div class="card selected" data-character="eren">
+  <div class="preview"><canvas id="pEren" width="120" height="110"></canvas></div>
+  <h3>EREN YEAGER</h3>
+  <p>Posee el poder del titán de ataque.</p>
+  <div class="stats">ATAQUE <div class="statbar"><i style="width:85%"></i></div>VELOCIDAD <div class="statbar"><i style="width:75%"></i></div></div>
+ </div>
+ <div class="card" data-character="mikasa">
+  <div class="preview"><canvas id="pMikasa" width="120" height="110"></canvas></div>
+  <h3>MIKASA</h3>
+  <p>Gran velocidad y precisión.</p>
+  <div class="stats">ATAQUE <div class="statbar"><i style="width:90%"></i></div>VELOCIDAD <div class="statbar"><i style="width:100%"></i></div></div>
+ </div>
+ <div class="card" data-character="levi">
+  <div class="preview"><canvas id="pLevi" width="120" height="110"></canvas></div>
+  <h3>LEVI ACKERMAN</h3>
+  <p>El soldado más poderoso.</p>
+  <div class="stats">ATAQUE <div class="statbar"><i style="width:100%"></i></div>VELOCIDAD <div class="statbar"><i style="width:95%"></i></div></div>
+ </div>
+</div>
+
+<h2 class="section-title">02 · ELIGE TU TITÁN ENEMIGO</h2>
+<p class="subtitle">Cada enemigo tiene ataques, velocidad y resistencia diferentes.</p>
+
+<div class="cards">
+ <div class="card selected" data-titan="normal">
+  <div class="preview"><canvas id="tNormal" width="120" height="110"></canvas></div>
+  <h3>TITÁN NORMAL</h3>
+  <p>Equilibrado. Ataques cuerpo a cuerpo.</p>
+  <div class="stats">DIFICULTAD: ★★☆☆☆</div>
+ </div>
+ <div class="card" data-titan="abnormal">
+  <div class="preview"><canvas id="tAbnormal" width="120" height="110"></canvas></div>
+  <h3>ANORMAL</h3>
+  <p>Se mueve rápidamente y ataca sin parar.</p>
+  <div class="stats">DIFICULTAD: ★★★★☆</div>
+ </div>
+ <div class="card" data-titan="armored">
+  <div class="preview"><canvas id="tArmored" width="120" height="110"></canvas></div>
+  <h3>ACORAZADO</h3>
+  <p>Blindaje resistente y mucha fuerza.</p>
+  <div class="stats">DIFICULTAD: ★★★★★</div>
+ </div>
+ <div class="card" data-titan="female">
+  <div class="preview"><canvas id="tFemale" width="120" height="110"></canvas></div>
+  <h3>TITÁN HEMBRA</h3>
+  <p>Rápida, ágil y peligrosa.</p>
+  <div class="stats">DIFICULTAD: ★★★★☆</div>
+ </div>
+ <div class="card" data-titan="beast">
+  <div class="preview"><canvas id="tBeast" width="120" height="110"></canvas></div>
+  <h3>TITÁN BESTIA</h3>
+  <p>Tanque resistente. Lanza rocas gigantes con daño devastador.</p>
+  <div class="stats">DIFICULTAD: ★★★★☆</div>
+ </div>
+</div>
+
+<h2 class="section-title">03 · ELIGE EL ESCENARIO</h2>
+<p class="subtitle">Cada mapa tiene su propia ambientación, arquitectura y puntos de anclaje ODM.</p>
+<div class="cards">
+ <div class="card map-card selected" data-map="shiganshina"><div class="map-preview">🏘️</div><h3>DISTRITO DE SHIGANSHINA</h3><p>Calles y tejados junto a la muralla.</p></div>
+ <div class="card map-card" data-map="forest"><div class="map-preview">🌲</div><h3>BOSQUE DE ÁRBOLES GIGANTES</h3><p>Troncos enormes y vegetación densa.</p></div>
+ <div class="card map-card" data-map="trost"><div class="map-preview">🏰</div><h3>DISTRITO DE TROST</h3><p>Fortificaciones y edificios dañados.</p></div>
+ <div class="card map-card" data-map="utgard"><div class="map-preview">🌙</div><h3>CASTILLO DE UTGARD</h3><p>Ruinas bajo un cielo nocturno.</p></div>
+ <div class="card map-card" data-map="mountains"><div class="map-preview">❄️</div><h3>MONTAÑAS NEVADAS</h3><p>Picos helados y terreno rocoso.</p></div>
+ <div class="card map-card" data-map="liberio"><div class="map-preview">🏙️</div><h3>LIBERIO</h3><p>Calles y edificios de Marley.</p></div>
+</div>
+
+<div class="start">
+ <button id="startBtn">⚔ COMENZAR COMBATE</button>
+</div>
+</section>
+
+<!-- COMBATE -->
+<section id="battle" class="screen">
+<div class="hud">
+ <div> <span id="playerName">SOLDADO</span>
+  <div class="bar"><div id="playerBar" class="fill hp"></div></div>
+ </div>
+ <div>GAS ODM
+  <div class="bar"><div id="gasBar" class="fill gas"></div></div>
+ </div>
+ <div><span id="enemyName">TITÁN</span>
+  <div class="bar"><div id="enemyBar" class="fill enemyhp"></div></div>
+ </div>
+</div>
+
+<canvas id="gameCanvas" width="900" height="480"></canvas>
+
+<div class="message" id="message">
+¡EL TITÁN SE ACERCA!
+<small>Utiliza tu equipo de maniobras para atacar desde el aire.</small>
+</div>
+
+<div class="actions">
+ <button id="hookBtn">↗ GANCHOS [Q]</button>
+ <button id="boostBtn">⚡ IMPULSO [SHIFT]</button>
+  <button id="dashBtn">↯ MANIOBRA [X]</button>
+ <button id="transformBtn">T TRANSFORMACIÓN</button>
+ <button id="specialBtn">✦ HABILIDAD [E]</button>
+ <button id="restartBtn">↻ REINICIAR</button>
+ <button id="backBtn">← PERSONAJES</button>
+</div>
+
+<div class="instructions">
+<strong>CONTROLES DEL EQUIPO ODM</strong><br>
+A / D: moverte · W: saltar · Q: enganchar / soltar ganchos<br>
+SHIFT: impulso de gas · ESPACIO: cortar la nuca · E: habilidad especial<br>
+T: transformar en titán (solo Eren). Los ganchos se enganchan a edificios y torres.
+</div>
+
+<div class="mobile">
+ <button data-key="a">◀</button>
+ <button data-key="w">▲</button>
+ <button data-key="d">▶</button>
+ <button data-key="q">↗ GANCHO</button>
+ <button data-key="shift">BOOST</button>\n  <button data-key="x">↯ DASH</button>
+ <button data-key=" ">⚔</button>
+ <button data-key="e">✦</button>
+ <button data-key="t">TITÁN</button>
+</div>
+</section>
+
+</div>
+
+<script>
+// =====================================
+// DATOS
+// =====================================
+
+const C={
+ eren:{name:"EREN YEAGER",health:120,damage:22,speed:3.3,color:"#596347",hair:"#68412e"},
+ mikasa:{name:"MIKASA ACKERMAN",health:100,damage:25,speed:4.3,color:"#604b40",hair:"#342d2a"},
+ levi:{name:"LEVI ACKERMAN",health:100,damage:30,speed:4.6,color:"#777a68",hair:"#4c4941"}
+};
+
+const T={
+ normal:{name:"TITÁN NORMAL",health:230,speed:.55,damage:18,armor:1,style:"normal",range:130},
+ abnormal:{name:"TITÁN ANORMAL",health:180,speed:1.25,damage:24,armor:1,style:"abnormal",range:140},
+ armored:{name:"TITÁN ACORAZADO",health:360,speed:.35,damage:30,armor:.55,style:"armored",range:145},
+ female:{name:"TITÁN HEMBRA",health:220,speed:.85,damage:22,armor:1,style:"female",range:140},
+ beast:{name:"TITÁN BESTIA",health:430,speed:.35,damage:32,armor:1,style:"beast",range:420}
+};
+
+let selected="eren";
+let selectedTitan="normal";
+let selectedMap="shiganshina";
+let player,enemy;
+let running=false,gameOver=false,victory=false;
+let transformed=false,frame=0;
+let keys={};
+let particles=[],projectiles=[];
+let anchor=null;
+let rope=false;
+let messageCooldown=0;
+
+const canvas=document.getElementById("gameCanvas");
+const ctx=canvas.getContext("2d");
+const W=900,H=480,ground=390;
+
+function px(x,y,w,h,c,target=ctx){
+ target.fillStyle=c;
+ target.fillRect(Math.round(x),Math.round(y),w,h);
+}
+
+// =====================================
+// PERSONAJES PIXEL ART
+// =====================================
+
+function soldier(c,x,y,color,hair,scale=1,phase=0,pose="idle"){
+ c.save();
+ c.translate(x,y);
+ c.scale(scale,scale);
+ const rect=(a,b,w,h,col)=>px(a,b,w,h,col,c);
+ const moving=pose==="run"||pose==="air";
+ const swing=moving?Math.sin(phase)*9:0;
+ const leg=Math.sin(phase+Math.PI)*10;
+ const cape=Math.sin(phase*.75)*4;
+
+ // Sombra y capa dinámica
+ rect(-22,-5,44,5,"#172326");
+ rect(-19,-80,38,7,"#526f5b");
+ rect(-22,-73,6,29+cape,"#74886c");
+ rect(16,-73,6,28-cape,"#405b4d");
+ rect(-17,-78,34,4,"#aab48f");
+
+ // Piernas articuladas
+ c.save();c.translate(-7,-40);c.rotate((-swing*.75)*Math.PI/180);
+ rect(-5,0,10,27,"#555e50");rect(-6,23,13,7,"#293a3a");
+ rect(-4,7,3,15,"#849078");c.restore();
+ c.save();c.translate(7,-40);c.rotate((swing*.75)*Math.PI/180);
+ rect(-5,0,10,27,"#66654f");rect(-6,23,13,7,"#293a3a");
+ rect(1,7,3,15,"#9a9672");c.restore();
+
+ // Chaqueta, camisa y cinturón
+ rect(-17,-79,34,40,color);
+ rect(-13,-76,26,5,"#c0bd9b");
+ rect(-5,-75,10,29,"#d1bd92");
+ rect(-17,-78,4,34,"#293d3b");rect(13,-78,4,34,"#293d3b");
+ rect(-13,-44,26,4,"#c3a56e");
+ rect(-10,-72,3,26,"#d8bd83");rect(7,-72,3,26,"#d8bd83");
+
+ // Brazos con animación
+ c.save();c.translate(-19,-72);c.rotate((-swing*1.25)*Math.PI/180);
+ rect(-4,0,8,24,"#b9876b");rect(-5,18,10,8,color);c.restore();
+ c.save();c.translate(19,-72);c.rotate((swing*1.25)*Math.PI/180);
+ rect(-4,0,8,24,"#bd9273");rect(-5,18,10,8,color);c.restore();
+
+ // Arnés y depósitos de gas
+ rect(-23,-56,8,18,"#627d7e");rect(15,-56,8,18,"#627d7e");
+ rect(-27,-59,6,11,"#c5a66f");rect(21,-59,6,11,"#c5a66f");
+ rect(-18,-69,36,3,"#d8bd83");
+ rect(-24,-47,6,7,"#8fa398");rect(18,-47,6,7,"#8fa398");
+
+ // Cuello, cara y pelo
+ rect(-6,-92,12,15,"#b9876b");
+ rect(-12,-113,24,23,"#d3a27e");
+ rect(-14,-108,5,12,"#bd896d");
+ rect(-12,-117,25,8,hair);rect(-15,-113,6,15,hair);
+ rect(9,-113,6,12,hair);rect(-8,-123,18,7,hair);
+ rect(-8,-103,4,3,"#292522");rect(4,-103,4,3,"#292522");
+ rect(-2,-95,6,2,"#815744");
+
+ // Espadas dobles con reflejo
+ rect(24,-77,4,42,"#819a9b");rect(25,-73,2,32,"#e1e9d9");
+ rect(21,-79,10,4,"#b99b6c");
+ rect(-29,-76,4,39,"#819a9b");rect(-28,-72,2,30,"#e1e9d9");
+
+ // Bufanda roja de Mikasa
+ if(color==="#6b5145"){
+  rect(-13,-88,26,5,"#a34f45");
+  rect(-16,-84,7,13,"#8e443d");
+ }
+ c.restore();
+}
+
+function titan(x,y,style,flash=false,scale=1){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.scale(scale,scale);
+
+ const beast=style==="beast";
+ const armored=style==="armored";
+ const female=style==="female";
+ const abnormal=style==="abnormal";
+ const skin=flash?"#f7d8bd":
+  armored?"#8f988f":beast?"#76513e":female?"#b87568":abnormal?"#bd805d":"#b56e50";
+ const light=flash?"#fff0df":
+  armored?"#b9c3b4":beast?"#a77a5b":female?"#e39a83":abnormal?"#e2a078":"#df9870";
+ const shade=armored?"#56645e":beast?"#49372f":female?"#70443f":"#704438";
+ const deep="#302a27";
+ const bone="#e8d8b8";
+ const rect=(a,b,w,h,col)=>px(a,b,w,h,col);
+
+ // Sombra y pies: silueta más robusta y diferenciada
+ rect(-39,-17,82,8,"#292823");
+ rect(-34,-108,28,96,shade); rect(7,-108,28,96,shade);
+ rect(-30,-109,22,88,skin); rect(11,-109,22,88,skin);
+ rect(-39,-20,42,10,deep); rect(5,-20,43,10,deep);
+ rect(-39,-12,43,5,shade); rect(5,-12,44,5,shade);
+ // Rodillas y gemelos
+ rect(-33,-73,25,17,light); rect(9,-73,25,17,light);
+ rect(-31,-49,21,30,skin); rect(12,-49,21,30,skin);
+ rect(-34,-76,27,4,shade); rect(8,-76,27,4,shade);
+
+ // Cuerpo: caja torácica, cintura y músculos
+ rect(-48,-218,96,112,shade);
+ rect(-44,-216,88,103,skin);
+ rect(-39,-211,78,87,light);
+ rect(-48,-207,12,35,shade); rect(36,-207,12,35,shade);
+ rect(-34,-194,30,23,skin); rect(4,-194,30,23,skin);
+ rect(-30,-190,23,15,light); rect(7,-190,23,15,light);
+ // Abdominales con contorno y luces
+ for(let r=0;r<3;r++){
+  const yy=-164+r*18;
+  rect(-22,yy,19,12,shade); rect(3,yy,19,12,shade);
+  rect(-20,yy+2,15,7,skin); rect(5,yy+2,15,7,skin);
+  rect(-18,yy+2,4,3,light); rect(7,yy+2,4,3,light);
+ }
+ rect(-7,-164,14,50,shade); rect(-5,-162,10,43,skin);
+
+ // Brazos musculosos con manos y articulaciones
+ rect(-75,-204,29,100,shade); rect(46,-204,29,100,shade);
+ rect(-71,-202,22,88,skin); rect(49,-202,22,88,skin);
+ rect(-75,-177,30,27,light); rect(45,-177,30,27,light);
+ rect(-74,-113,30,18,shade); rect(44,-113,30,18,shade);
+ rect(-72,-105,25,12,skin); rect(47,-105,25,12,skin);
+ rect(-73,-96,25,11,deep); rect(48,-96,25,11,deep);
+ // Hombros
+ rect(-55,-216,30,30,shade); rect(25,-216,30,30,shade);
+ rect(-51,-215,23,23,light); rect(28,-215,23,23,light);
+
+ // Cuello y cabeza
+ rect(-17,-239,34,29,shade); rect(-14,-239,28,27,skin);
+ rect(-29,-282,58,48,shade);
+ rect(-25,-280,50,43,skin);
+ rect(-22,-277,44,34,light);
+ // Orejas
+ rect(-31,-263,8,13,skin); rect(23,-263,8,13,skin);
+ // Mandíbula y rasgos
+ rect(-20,-246,40,13,skin); rect(-17,-238,34,7,shade);
+ rect(-17,-263,12,6,bone); rect(5,-263,12,6,bone);
+ rect(-13,-262,6,5,deep); rect(9,-262,6,5,deep);
+ rect(-5,-251,10,5,shade); rect(-9,-241,18,3,deep);
+
+ // Cabello / cráneo según especie
+ if(beast){
+  rect(-30,-290,60,15,"#49372f");
+  rect(-33,-282,12,25,"#49372f"); rect(21,-282,12,25,"#49372f");
+  for(let i=0;i<6;i++){
+   rect(-31+i*11,-291-(i%2)*5,8,12,"#594233");
+   rect(-70+i*5,-192+(i%3)*8,5,36,"#594233");
+   rect(45+i*5,-192+(i%3)*8,5,36,"#594233");
+  }
+  rect(-22,-225,44,7,"#594233");
+  rect(-14,-231,28,5,"#d4b28b");
+ }else if(female){
+  rect(-29,-287,58,13,"#392e2d");
+  rect(-31,-278,10,36,"#392e2d"); rect(21,-278,10,36,"#392e2d");
+  rect(-27,-253,7,24,"#513936"); rect(20,-253,7,24,"#513936");
+  rect(-20,-286,40,5,"#68504a");
+ }else{
+  rect(-30,-289,60,15,armored?"#59635f":"#49332d");
+  rect(-31,-280,12,21,armored?"#59635f":"#49332d");
+  rect(19,-280,12,21,armored?"#59635f":"#49332d");
+  rect(-24,-289,14,6,armored?"#7d8980":"#65483a");
+ }
+
+ // Detalles específicos: acorazado, hembra, bestia y anormal
+ if(armored){
+  // placas superpuestas con bordes oscuros y reflejos
+  rect(-53,-218,31,34,"#46534f"); rect(22,-218,31,34,"#46534f");
+  rect(-49,-216,23,27,"#c0c8b7"); rect(26,-216,23,27,"#c0c8b7");
+  rect(-48,-180,18,61,"#53615b"); rect(30,-180,18,61,"#53615b");
+  rect(-44,-178,10,55,"#aeb9a9"); rect(34,-178,10,55,"#aeb9a9");
+  rect(-42,-211,84,17,"#65736b");
+  rect(-35,-208,70,7,"#d2d2bd");
+  for(let j=0;j<4;j++){
+   rect(-31+j*18,-104,12,23,"#c1c8b6");
+   rect(-31+j*18,-78,12,20,"#68766e");
+  }
+  rect(-35,-54,13,8,"#c2c8b8"); rect(22,-54,13,8,"#c2c8b8");
+  rect(-26,-273,52,7,"#9da99c");
+  rect(-22,-267,14,5,"#39443f"); rect(8,-267,14,5,"#39443f");
+ }else if(female){
+  // musculatura definida y mechones largos
+  rect(-41,-203,14,49,"#985b55"); rect(27,-203,14,49,"#985b55");
+  rect(-29,-214,12,32,"#e09a85"); rect(17,-214,12,32,"#e09a85");
+  rect(-27,-169,9,47,"#8d514b"); rect(18,-169,9,47,"#8d514b");
+  rect(-22,-222,44,6,"#d98d7d");
+ }else if(beast){
+  // pelaje de pecho y antebrazos
+  for(let j=0;j<5;j++){
+   rect(-31+j*13,-205+(j%2)*5,8,34,"#604535");
+   rect(-72+j*5,-164+(j%2)*5,5,27,"#594132");
+   rect(48+j*5,-164+(j%2)*5,5,27,"#594132");
+  }
+  rect(-18,-183,36,8,"#b18a65");
+  rect(-17,-178,34,5,"#4c382e");
+ }else if(abnormal){
+  // rasgos deformes, cicatrices y ojos asimétricos
+  rect(-26,-266,15,8,"#e7b08a"); rect(9,-264,13,5,"#f0c39a");
+  rect(-10,-251,19,4,"#3d2924");
+  rect(-39,-198,9,27,"#e49a70"); rect(30,-186,10,21,"#e49a70");
+  rect(-28,-158,8,16,"#8b4e3b"); rect(20,-148,8,17,"#8b4e3b");
+  rect(-5,-228,13,4,"#3d2924");
+ }else{
+  // titán normal: cicatrices y placas de piel
+  rect(-39,-183,7,23,"#96553f"); rect(33,-171,7,20,"#96553f");
+  rect(-30,-213,14,5,"#edaa7c"); rect(17,-213,14,5,"#edaa7c");
+ }
+
+ // Brillo de ojos y dientes: pequeños píxeles de alto contraste
+ rect(-13,-263,4,2,flash?"#ffffff":"#f2c56f");
+ rect(9,-263,4,2,flash?"#ffffff":"#f2c56f");
+ rect(-7,-238,14,3,bone);
+ rect(-4,-237,3,2,deep); rect(3,-237,3,2,deep);
+ ctx.restore();
+}
+
+// =====================================
+// PREVISUALIZACIONES
+// =====================================
+
+function portrait(id){
+ const el=document.getElementById(id);
+ const c=el.getContext("2d");
+ c.fillStyle="#4a5149";
+ c.fillRect(0,0,120,110);
+ c.fillStyle="#687568";c.fillRect(0,76,120,34);
+ c.fillStyle="#89917c";c.fillRect(0,73,120,3);
+ c.fillStyle="#b8aa85";c.fillRect(9,12,24,2);c.fillRect(87,24,20,2);
+ c.save();
+ c.translate(60,105);
+ c.scale(.8,.8);
+ soldier(c,0,0,C[selectedPreview[id]].color,C[selectedPreview[id]].hair,1.2,0,"idle");
+ c.restore();
+}
+
+const selectedPreview={
+ pEren:"eren",pMikasa:"mikasa",pLevi:"levi"
+};
+
+function titanPreview(id,style){
+ const el=document.getElementById(id);
+ const c=el.getContext("2d");
+ c.fillStyle="#4a5149";
+ c.fillRect(0,0,120,110);
+ c.fillStyle="#687568";c.fillRect(0,76,120,34);
+ c.fillStyle="#89917c";c.fillRect(0,73,120,3);
+ c.fillStyle="#b8aa85";c.fillRect(9,12,24,2);c.fillRect(87,24,20,2);
+ c.save();
+ c.translate(60,104);
+ c.scale(.37,.37);
+ titan(0,0,style,false,1.1);
+ c.restore();
+}
+
+Object.keys(selectedPreview).forEach(portrait);
+titanPreview("tNormal","normal");
+titanPreview("tAbnormal","abnormal");
+titanPreview("tArmored","armored");
+titanPreview("tFemale","female");
+titanPreview("tBeast","beast");
+
+document.querySelectorAll("[data-character]").forEach(card=>{
+ card.onclick=()=>{
+  document.querySelectorAll("[data-character]").forEach(c=>c.classList.remove("selected"));
+  card.classList.add("selected");
+  selected=card.dataset.character;
+ };
+});
+
+document.querySelectorAll("[data-titan]").forEach(card=>{
+ card.onclick=()=>{
+  document.querySelectorAll("[data-titan]").forEach(c=>c.classList.remove("selected"));
+  card.classList.add("selected");
+  selectedTitan=card.dataset.titan;
+ };
+});
+
+document.querySelectorAll("[data-map]").forEach(card=>{
+ card.onclick=()=>{
+  document.querySelectorAll("[data-map]").forEach(c=>c.classList.remove("selected"));
+  card.classList.add("selected");
+  selectedMap=card.dataset.map;
+ };
+});
+
+// =====================================
+// INICIALIZACIÓN
+// =====================================
+
+function newPlayer(){
+ const c=C[selected];
+ return {
+  x:150,y:ground,vx:0,vy:0,
+  health:c.health,maxHealth:c.health,
+  gas:100,speed:c.speed,damage:c.damage,
+  facing:1,jumping:false,
+  attack:0,cooldown:0,
+  specialCooldown:0,invincible:0,
+  dodge:0,dashCooldown:0,flash:0
+ };
+}
+
+function newEnemy(){
+ const t=T[selectedTitan];
+ return {
+  x:670,y:ground,health:t.health,maxHealth:t.health,
+  attack:0,cooldown:100,flash:0,
+  rockCooldown:105
+ };
+}
+
+function startGame(){
+ player=newPlayer();
+ enemy=newEnemy();
+ transformed=false;
+ rope=false;
+ anchor=null;
+ particles=[];
+ projectiles=[];
+ frame=0;
+ gameOver=false;
+ victory=false;
+ running=true;
+
+ document.getElementById("selection").classList.remove("active");
+ document.getElementById("battle").classList.add("active");
+
+ document.getElementById("playerName").textContent=
+  transformed?"TITÁN DE ATAQUE":C[selected].name;
+
+ document.getElementById("enemyName").textContent=T[selectedTitan].name;
+
+ document.getElementById("transformBtn").disabled=selected!=="eren";
+ document.getElementById("transformBtn").textContent=
+  selected==="eren"?"T TRANSFORMACIÓN":"NO DISPONIBLE";
+
+ updateHUD();
+ msg("¡COMIENZA LA BATALLA!","Utiliza el equipo ODM para acercarte al titán.");
+}
+
+document.getElementById("startBtn").onclick=startGame;
+
+document.getElementById("backBtn").onclick=()=>{
+ running=false;
+ document.getElementById("battle").classList.remove("active");
+ document.getElementById("selection").classList.add("active");
+};
+
+// =====================================
+// ESCENARIO
+// =====================================
+
+const MAPS={
+ shiganshina:{anchors:[{x:70,y:165},{x:250,y:125},{x:455,y:160},{x:690,y:120},{x:845,y:165}],sky:["#6e9290","#b3b69e","#d4bd91"],ground:"#46564b",accent:"#9d9679"},
+ forest:{anchors:[{x:90,y:95},{x:260,y:75},{x:445,y:110},{x:650,y:70},{x:830,y:105}],sky:["#344f4b","#71866b","#a5a17a"],ground:"#263f32",accent:"#536b48"},
+ trost:{anchors:[{x:65,y:150},{x:225,y:105},{x:430,y:135},{x:665,y:95},{x:850,y:145}],sky:["#718b9b","#b7b6a4","#d0b58e"],ground:"#4d5148",accent:"#8f8874"},
+ utgard:{anchors:[{x:80,y:135},{x:270,y:90},{x:470,y:125},{x:680,y:80},{x:850,y:130}],sky:["#111d36","#34435a","#697080"],ground:"#30343a",accent:"#55545a"},
+ mountains:{anchors:[{x:75,y:135},{x:245,y:95},{x:450,y:125},{x:670,y:85},{x:845,y:130}],sky:["#7799b2","#c0d0d0","#e4e6dc"],ground:"#aab9b8",accent:"#d4dedb"},
+ liberio:{anchors:[{x:65,y:155},{x:245,y:105},{x:455,y:140},{x:675,y:100},{x:850,y:155}],sky:["#8b9b9b","#c9b9a2","#e0c49c"],ground:"#5a5148",accent:"#9c8872"}
+};
+let anchors=MAPS[selectedMap].anchors;
+
+function background(){
+ const m=MAPS[selectedMap]; anchors=m.anchors;
+ const sky=ctx.createLinearGradient(0,0,0,360);
+ sky.addColorStop(0,m.sky[0]);sky.addColorStop(.58,m.sky[1]);sky.addColorStop(1,m.sky[2]);
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ if(selectedMap==="utgard"){
+  for(let i=0;i<55;i++){let x=(i*167)%W,y=(i*71)%210;px(x,y,2,2,"#e5dfc2");}
+  px(720,42,34,34,"#d7d4bd");px(731,34,34,34,"#18243b");
+ }else if(selectedMap==="mountains"){
+  px(720,42,42,42,"#f1eee0");
+ }else{
+  px(720,47,38,38,"#e8d8a8");px(711,56,56,18,"#d9c99e");
+ }
+ const cloud=(x,y,k)=>{px(x,y,70*k,9*k,"#d5d7c2");px(x+16*k,y-8*k,42*k,9*k,"#d5d7c2");px(x+28*k,y+8*k,50*k,6*k,"#afc0b4");};
+ if(selectedMap!=="utgard") {cloud((frame*.18+70)%1050-100,65,1);cloud((frame*.11+430)%1100-100,105,.7);}
+
+ if(selectedMap==="forest"){
+  // Bosque de troncos colosales y copas escalonadas
+  for(let x=-25;x<W;x+=145){let h=170+(x*7%95);px(x+22,355-h,48,h,"#554b35");px(x+12,355-h,68,18,"#354d36");px(x+2,355-h+20,88,18,"#405d3c");px(x+30,355-h-18,55,18,"#496b43");px(x+37,355-h+55,8,7,"#8a7952");}
+  for(let x=0;x<W;x+=90)px(x,350,55,15,"#365239");
+ }else if(selectedMap==="mountains"){
+  for(let x=-80;x<W;x+=180){px(x,205,150,155,"#82999f");px(x+40,155,90,205,"#a8b9bd");px(x+58,155,55,22,"#eef0e9");px(x+12,210,35,18,"#e4e9e5");}
+  px(0,320,W,40,"#dce4df");
+ }else{
+  // Siluetas de muralla y cordillera
+  px(0,225,W,115,selectedMap==="utgard"?"#434a55":"#71877b");
+  px(55,180,95,150,selectedMap==="utgard"?"#353e4a":"#60786e");
+  px(180,235,190,90,"#899687");px(310,190,120,135,"#687e72");
+  px(480,225,190,100,"#7f907f");px(610,175,125,150,"#5f776d");px(760,225,140,100,"#7b8d7f");
+  if(["shiganshina","trost"].includes(selectedMap)){
+   px(0,242,W,113,m.accent);px(0,242,W,10,"#d2c19a");px(0,252,W,4,"#827e69");
+   for(let x=0;x<W;x+=55){px(x,266,44,5,"#777b6b");px(x+28,289,44,5,"#777b6b");px(x,320,44,5,"#777b6b");}
+  }
+  // Arquitectura característica de cada distrito
+  for(let i=0;i<6;i++){
+   let x=12+i*155,base=selectedMap==="utgard"?300:355;
+   if(selectedMap==="utgard"){
+    px(x+20,185,65,115,"#55545a");px(x+10,175,85,12,"#77716a");px(x+33,150,38,35,"#454a55");px(x+43,205,14,35,"#202a39");px(x+72,220,10,80,"#393f4b");
+   }else if(selectedMap==="liberio"){
+    px(x+10,205,95,150,"#8b7865");px(x+20,190,75,15,"#c0a789");px(x+28,225,15,20,"#35484a");px(x+70,225,15,20,"#35484a");px(x+42,265,24,90,"#665647");px(x+5,200,10,155,"#756453");
+   }else{
+    px(x+10,205,85,150,selectedMap==="trost"?"#777b70":"#7d806e");px(x+2,195,100,12,"#c3b38f");px(x+25,220,15,25,"#394e4b");px(x+65,220,15,25,"#394e4b");px(x+43,270,22,85,"#4b5e56");
+    if(selectedMap==="trost"&&i%2===0){px(x+78,255,28,5,"#3e4945");px(x+85,260,5,45,"#3e4945");}
+   }
+  }
+ }
+ // Terreno y detalles según el mapa
+ px(0,355,W,125,m.ground);px(0,355,W,7,selectedMap==="mountains"?"#e9efea":"#8d9872");
+ if(selectedMap==="forest"){
+  for(let x=0;x<W;x+=24){px(x,370,7,12,"#45623c");px(x+9,382,5,8,"#304b34");}
+ }else if(selectedMap==="mountains"){
+  for(let x=0;x<W;x+=48){px(x,370,20,7,"#e3e9e5");px(x+15,410,28,5,"#849a9b");}
+ }else{
+  for(let x=0;x<W;x+=23){px(x,372,4,7,"#899775");px(x+8,385,3,4,"#a4a17a");}
+ }
+ for(let x=35;x<W;x+=137){px(x,420,25,5,"#35463f");px(x+7,415,13,5,"#6d7d69");}
+ anchors.forEach(a=>{px(a.x-6,a.y-6,12,12,"#526d68");px(a.x-3,a.y-3,6,6,"#e0c58a");px(a.x-9,a.y-1,18,3,"#344b49");});
+}
+
+// =====================================
+// EQUIPO ODM
+// =====================================
+
+function nearestAnchor(){
+ let best=null,bestD=Infinity;
+
+ anchors.forEach(a=>{
+  const d=Math.hypot(a.x-player.x,a.y-(player.y-65));
+  if(d<bestD){
+   bestD=d;
+   best=a;
+  }
+ });
+
+ return bestD<440?best:null;
+}
+
+function toggleHook(){
+ if(transformed||gameOver)return;
+
+ if(rope){
+  rope=false;
+  anchor=null;
+  msg("GANCHOS LIBERADOS","Puedes volver a dispararlos.");
+ }else{
+  anchor=nearestAnchor();
+
+  if(anchor){
+   rope=true;
+   msg("¡GANCHOS ENGANCHADOS!","Mantén Q para balancearte y acercarte al anclaje.");
+  }else{
+   msg("SIN ANCLAJE","Acércate a un edificio para engancharte.");
+  }
+ }
+}
+
+function drawRopes(){
+ if(!rope||!anchor)return;
+ const sx=player.x,sy=player.y-65;
+ ctx.save();ctx.lineCap="square";
+ ctx.strokeStyle="#263c40";ctx.lineWidth=5;
+ ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(anchor.x,anchor.y);ctx.stroke();
+ ctx.strokeStyle="#d1dfd1";ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(anchor.x,anchor.y);ctx.stroke();
+ const dx=anchor.x-sx,dy=anchor.y-sy;
+ for(let i=0;i<5;i++){
+  const t=((frame*.035+i/5)%1);
+  px(sx+dx*t-2,sy+dy*t-2,4,4,"#f1d99e");
+ }
+ ctx.restore();
+ px(anchor.x-6,anchor.y-6,12,12,"#e4c88e");px(anchor.x-2,anchor.y-2,4,4,"#fff0c7");
+}
+
+function boost(){
+ if(!player||gameOver||transformed)return;
+ if(player.gas<=0)return;
+
+ const speed=Math.hypot(player.vx,player.vy);
+ const direction=player.facing;
+ // El impulso sigue la inercia actual para conservar la velocidad del balanceo
+ if(speed>2){
+  player.vx+=(player.vx/speed)*4.8+direction*.9;
+  player.vy+=(player.vy/speed)*4.8-1.1;
+ }else{
+  player.vx+=direction*5.2;
+  player.vy-=2.7;
+ }
+ player.vx=Math.max(-11,Math.min(11,player.vx));
+ player.vy=Math.max(-12,Math.min(9,player.vy));
+ player.gas=Math.max(0,player.gas-5);
+ player.dodge=9;
+ particlesAt(player.x-player.facing*12,player.y-45,"#b5d7d1");
+}
+
+function maneuverDash(){
+ if(!player||gameOver||transformed||player.gas<7||player.dashCooldown>0)return;
+ const speed=Math.hypot(player.vx,player.vy);
+ let dx=speed>1.5?player.vx/speed:player.facing;
+ let dy=speed>1.5?player.vy/speed:-.45;
+ const len=Math.hypot(dx,dy)||1;
+ dx/=len;dy/=len;
+ player.vx+=dx*7.5;
+ player.vy+=dy*7.5;
+ player.vx=Math.max(-13,Math.min(13,player.vx));
+ player.vy=Math.max(-13,Math.min(10,player.vy));
+ player.gas-=7;
+ player.dodge=14;
+ player.invincible=Math.max(player.invincible,7);
+ player.dashCooldown=42;
+ particlesAt(player.x-dx*18,player.y-48,"#d4e6d9");
+ msg("¡MANIOBRA RELÁMPAGO!","Impulso evasivo ejecutado.");
+}
+
+function updateODM(){
+ if(!rope||!anchor)return;
+
+ const dx=anchor.x-player.x;
+ const dy=anchor.y-(player.y-65);
+ const d=Math.hypot(dx,dy)||1;
+
+ // Tracción del cable + conservación del impulso: balanceo más amplio
+ player.vx+=dx/d*.24;
+ player.vy+=dy/d*.24;
+ if(d>230){
+  player.vx+=dx/d*.28;
+  player.vy+=dy/d*.28;
+ }
+ // A y D permiten dirigir el arco; W recoge cable y S lo afloja
+ if(keys.a||keys.arrowleft)player.vx-=.22;
+ if(keys.d||keys.arrowright)player.vx+=.22;
+ if(keys.w||keys.arrowup){
+  player.vx+=dx/d*.20; player.vy+=dy/d*.20;
+ }
+ if(keys.s||keys.arrowdown){
+  player.vx-=dx/d*.12; player.vy-=dy/d*.12;
+ }
+ if(player.gas>0&&keys.shift&&frame%4===0){
+  player.vx+=dx/d*.42; player.vy+=dy/d*.42;
+  player.gas=Math.max(0,player.gas-.55);
+  if(frame%8===0)particlesAt(player.x,player.y-45,"#b5d7d1");
+ }
+ player.x+=player.vx;
+ player.y+=player.vy;
+ player.vx*=.985;
+ player.vy*=.985;
+}
+
+// =====================================
+// TRANSFORMACIÓN
+// =====================================
+
+function transform(){
+ if(selected!=="eren"||gameOver||transformed)return;
+ if(player.gas<20)return;
+
+ transformed=true;
+ rope=false;
+ anchor=null;
+ player.gas-=20;
+ player.health=Math.min(player.maxHealth,player.health+15);
+ particlesAt(player.x,player.y-100,"#e8bc79");
+ particlesAt(player.x,player.y-180,"#e8d5b3");
+
+ document.getElementById("playerName").textContent="TITÁN DE ATAQUE";
+ msg("¡TRANSFORMACIÓN TITÁNICA!","El poder del titán de ataque despierta.");
+ updateHUD();
+}
+
+function humanAgain(){
+ if(!transformed)return;
+ transformed=false;
+ document.getElementById("playerName").textContent=C[selected].name;
+ msg("REGRESO A FORMA HUMANA","Vuelve a utilizar tu equipo de maniobras.");
+}
+
+// =====================================
+// COMBATE
+// =====================================
+
+function attack(){
+ if(gameOver||player.cooldown>0)return;
+
+ player.attack=14;
+ player.cooldown=selected==="levi"?18:27;
+
+ const d=Math.abs(player.x-enemy.x);
+ const range=transformed?165:125;
+
+ if(d<range){
+  const damage=transformed?43:player.damage;
+  const armor=T[selectedTitan].armor;
+
+  enemy.health=Math.max(0,enemy.health-damage*armor);
+  enemy.flash=8;
+
+  particlesAt(enemy.x,enemy.y-200,"#e1b18b");
+  particlesAt(enemy.x,enemy.y-185,"#f1d39b");
+
+  if(enemy.health<=0){
+   victory=true;
+   finish();
+  }else{
+   msg("¡IMPACTO!","Has golpeado al titán.");
+  }
+ }
+}
+
+function special(){
+ if(gameOver||player.specialCooldown>0||player.gas<20)return;
+
+ player.specialCooldown=120;
+ player.gas-=20;
+
+ let damage=selected==="levi"?65:
+  selected==="mikasa"?55:45;
+
+ if(transformed)damage=90;
+
+ enemy.health=Math.max(0,enemy.health-damage*T[selectedTitan].armor);
+
+ particlesAt(enemy.x,enemy.y-200,"#e6d4a2");
+
+ msg("¡HABILIDAD ESPECIAL!","Ataque devastador.");
+
+ if(enemy.health<=0){
+  victory=true;
+  finish();
+ }
+}
+
+// =====================================
+// TITANES: IA
+// =====================================
+
+function enemyAI(){
+ const type=T[selectedTitan];
+ const d=Math.abs(player.x-enemy.x);
+
+ if(type.style!=="beast"&&d>115){
+  const speed=type.speed;
+  enemy.x+=player.x<enemy.x?-speed:speed;
+ }
+
+ enemy.cooldown--;
+
+ if(enemy.cooldown<=0){
+  if(type.style==="beast"){
+   enemy.rockCooldown=0;
+   enemy.cooldown=105;
+  }else if(d<type.range+25){
+   enemy.attack=30;
+   enemy.cooldown=type.style==="abnormal"?65:110;
+  }
+ }
+
+ if(enemy.attack>0){
+  enemy.attack--;
+
+  if(enemy.attack===6&&d<type.range&&player.invincible<=0){
+   player.health=Math.max(0,player.health-type.damage);
+   player.flash=10;
+   particlesAt(player.x,player.y-50,"#a64c3c");
+
+   if(player.health<=0)finish();
+  }
+ }
+
+ // Titán bestia lanza rocas
+ if(type.style==="beast"){
+  enemy.rockCooldown--;
+
+  if(enemy.rockCooldown<=0){
+   const aimX=player.x-enemy.x;
+   projectiles.push({
+    x:enemy.x+(aimX<0?-42:42),y:enemy.y-190,
+    vx:Math.sign(aimX||-1)*5.2,
+    vy:-2.8,life:150,size:30,damage:36
+   });
+   enemy.rockCooldown=105;
+   msg("¡IMPACTO INMINENTE!","El titán bestia lanza una roca gigantesca.");
+  }
+ }
+
+ if(enemy.flash>0)enemy.flash--;
+}
+
+// =====================================
+// PROYECTILES
+// =====================================
+
+function updateProjectiles(){
+ projectiles.forEach(p=>{
+  p.x+=p.vx;
+  p.y+=p.vy;
+  p.vy+=.13;
+  p.life--;
+
+  // Roca gigante pixelada: silueta, grietas y brillos
+  const rockSize=p.size||30;
+  px(p.x-3,p.y+rockSize-5,rockSize+8,7,"#292722");
+  px(p.x+3,p.y+4,rockSize-2,rockSize-4,"#51483d");
+  px(p.x+7,p.y,rockSize-12,rockSize,"#75634e");
+  px(p.x+11,p.y+4,rockSize-19,rockSize-12,"#a28c69");
+  px(p.x+4,p.y+9,7,5,"#c0a27a");
+  px(p.x+rockSize-10,p.y+rockSize-10,6,5,"#3d352d");
+  px(p.x+13,p.y+8,3,10,"#594b3b");
+
+  if(Math.abs(p.x+rockSize/2-player.x)<39&&
+     Math.abs(p.y+rockSize/2-(player.y-60))<43&&
+     player.invincible<=0){
+   player.health=Math.max(0,player.health-(p.damage||36));
+   player.invincible=30;
+   particlesAt(player.x,player.y-50,"#a64c3c");
+   p.life=0;
+
+   if(player.health<=0)finish();
+  }
+ });
+
+ projectiles=projectiles.filter(p=>p.life>0);
+}
+
+// =====================================
+// PARTÍCULAS
+// =====================================
+
+function particlesAt(x,y,color){
+ for(let i=0;i<18;i++){
+  const angle=Math.random()*Math.PI*2;
+  const force=1+Math.random()*6;
+  particles.push({
+   x,y,vx:Math.cos(angle)*force,vy:Math.sin(angle)*force-1.5,
+   life:22+Math.random()*18,maxLife:40,
+   size:2+Math.floor(Math.random()*4),color,
+   gravity:.12+Math.random()*.12
+  });
+ }
+}
+
+function drawParticles(){
+ particles.forEach(p=>{
+  ctx.globalAlpha=Math.max(0,p.life/(p.maxLife||40));
+  px(p.x,p.y,p.size||4,p.size||4,p.color);
+  if(p.life%3===0)px(p.x+1,p.y+1,2,2,"#f2dfb4");
+  p.x+=p.vx;p.y+=p.vy;p.vy+=(p.gravity||.18);
+  p.vx*=.985;p.life--;
+ });
+ ctx.globalAlpha=1;
+ particles=particles.filter(p=>p.life>0);
+}
+
+// =====================================
+// DIBUJO DE LA BATALLA
+// =====================================
+
+function drawPlayer(){
+ if(player.invincible>0&&frame%6<3)return;
+ const speed=Math.abs(player.vx);
+ const phase=frame*.22+speed*.18;
+ const pose=player.jumping?"air":speed>.35?"run":"idle";
+
+ if(transformed){
+  const bob=Math.sin(frame*.12)*3;
+  ctx.save();ctx.translate(0,bob);
+  titan(player.x,player.y,"normal",player.flash>0,.88);
+  ctx.restore();
+ }else{
+  ctx.save();
+  if(player.facing===-1){
+   ctx.translate(player.x,0);ctx.scale(-1,1);
+   soldier(ctx,0,player.y,C[selected].color,C[selected].hair,1,phase,pose);
+  }else{
+   soldier(ctx,player.x,player.y,C[selected].color,C[selected].hair,1,phase,pose);
+  }
+  ctx.restore();
+
+  // Estela de gas al impulsarse
+  if(speed>4||keys.shift||player.dodge>0){
+   for(let i=0;i<5;i++)px(player.x-player.facing*(22+i*11),player.y-48+i*13,12,3,"#b6d1c4");
+  }
+
+  // Arco de corte durante el ataque
+  if(player.attack>0){
+   const progress=1-player.attack/14;
+   const reach=32+progress*42;
+   ctx.save();ctx.globalAlpha=Math.min(1,player.attack/5);
+   ctx.strokeStyle="#f1ead4";ctx.lineWidth=4;
+   ctx.beginPath();
+   ctx.arc(player.x+player.facing*30,player.y-76,reach,
+    player.facing===1?-1.1:Math.PI-1.1,
+    player.facing===1?1.1:Math.PI+1.1);
+   ctx.stroke();ctx.restore();
+   px(player.x+player.facing*reach,player.y-92,5,5,"#fff0c4");
+  }
+ }
+ if(player.dodge>0)px(player.x-30,player.y-55,12,5,"#e0d4ba");
+}
+
+function drawEnemy(){
+ const style=T[selectedTitan].style;
+ const scale=style==="armored"?1.1:style==="beast"?1.18:1;
+ const bob=Math.sin(frame*.07)*2;
+ const lunge=enemy.attack>0?Math.sin((30-enemy.attack)/30*Math.PI)*7:0;
+ ctx.save();ctx.translate(enemy.x,enemy.y+bob);
+ if(enemy.attack>0)ctx.rotate((enemy.x>player.x?-1:1)*lunge*.003);
+ titan(0,0,style,enemy.flash>0,scale);
+ ctx.restore();
+ if(frame%20===0&&Math.abs(enemy.x-player.x)>115){
+  particlesAt(enemy.x,enemy.y-4,"#89947e");
+ }
+ if(enemy.attack>0)px(enemy.x-10,enemy.y-300,12,12,"#e2b77d");
+}
+
+function draw(){
+ background();
+ drawRopes();
+ drawEnemy();
+ drawPlayer();
+ updateProjectiles();
+ drawParticles();
+
+ // Indicador del anclaje
+ if(rope&&anchor){
+  px(anchor.x-8,anchor.y-8,16,16,"#e7c88a");
+ }
+
+ // Indicador del estado de combate
+ if(gameOver){
+  px(230,165,440,120,"#211e19");
+  px(230,165,440,5,"#92765b");
+  px(230,280,440,5,"#92765b");
+
+  ctx.font="bold 30px monospace";
+  ctx.fillStyle="#ded0ad";
+  ctx.fillText(victory?"TITÁN DERROTADO":"GAME OVER",290,220);
+
+  ctx.font="12px monospace";
+  ctx.fillStyle="#b39a76";
+  ctx.fillText("REINICIA PARA VOLVER A COMBATIR",300,250);
+ }
+}
+
+// =====================================
+// ACTUALIZACIÓN DEL JUGADOR
+// =====================================
+
+function update(){
+ if(gameOver)return;
+ frame++;
+
+ if(!transformed){
+  if(keys.a||keys.arrowleft){
+   player.vx-=player.speed*.25;
+   player.facing=-1;
+  }
+  if(keys.d||keys.arrowright){
+   player.vx+=player.speed*.25;
+   player.facing=1;
+  }
+
+  player.vx=Math.max(-player.speed,Math.min(player.speed,player.vx));
+  player.x+=player.vx;
+  player.vx*=.84;
+
+  if((keys.w||keys.arrowup)&&!player.jumping){
+   player.vy=-10;
+   player.jumping=true;
+  }
+
+  if(keys.shift&&player.gas>0&&!rope&&frame%8===0){
+   boost();
+  }
+
+  if(rope&&keys.q){
+   updateODM();
+  }
+ }else{
+  if(keys.a)player.x-=1.5;
+  if(keys.d)player.x+=1.5;
+ }
+
+ player.x=Math.max(20,Math.min(880,player.x));
+
+ player.y+=player.vy;
+ player.vy+=.45;
+
+ if(player.y>=ground){
+  player.y=ground;
+  player.vy=0;
+  player.jumping=false;
+ }
+
+ if(player.attack>0)player.attack--;
+ if(player.cooldown>0)player.cooldown--;
+ if(player.specialCooldown>0)player.specialCooldown--;
+ if(player.dashCooldown>0)player.dashCooldown--;
+ if(player.invincible>0)player.invincible--;
+ if(player.flash>0)player.flash--;
+
+ if(frame%10===0&&player.gas<100){
+  player.gas=Math.min(100,player.gas+.35);
+ }
+
+ enemyAI();
+ updateHUD();
+}
+
+// =====================================
+// INTERFAZ
+// =====================================
+
+function updateHUD(){
+ document.getElementById("playerBar").style.width=
+  player.health/player.maxHealth*100+"%";
+
+ document.getElementById("enemyBar").style.width=
+  enemy.health/enemy.maxHealth*100+"%";
+
+ document.getElementById("gasBar").style.width=
+  player.gas+"%";
+
+ document.getElementById("hookBtn").textContent=
+  rope?"↙ SOLTAR GANCHO [Q]":"↗ GANCHOS [Q]";
+
+ document.getElementById("transformBtn").disabled=
+  selected!=="eren"||transformed||player.gas<20;
+}
+
+function msg(title,subtitle){
+ document.getElementById("message").innerHTML=
+  title+"<small>"+subtitle+"</small>";
+}
+
+function finish(){
+ gameOver=true;
+ rope=false;
+ msg(victory?"¡VICTORIA!":"DERROTA",
+  victory?"Has derrotado al titán. La humanidad está a salvo.":"El titán ha vencido. Reinicia el combate.");
+}
+
+// =====================================
+// CONTROLES
+// =====================================
+
+document.addEventListener("keydown",e=>{
+ const k=e.key.toLowerCase();
+
+ if([" ","arrowup","arrowleft","arrowright"].includes(k))e.preventDefault();
+
+ if(!keys[k]){
+  if(k===" ")attack();
+  if(k==="q")toggleHook();
+  if(k==="e")special();
+  if(k==="t"){
+   if(transformed)humanAgain();
+   else transform();
+  }
+ }
+
+ keys[k]=true;
+});
+
+document.addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+
+document.getElementById("hookBtn").onclick=toggleHook;
+document.getElementById("boostBtn").onclick=boost;
+document.getElementById("dashBtn").onclick=maneuverDash;
+document.getElementById("transformBtn").onclick=()=>{
+ if(transformed)humanAgain();
+ else transform();
+};
+document.getElementById("specialBtn").onclick=special;
+document.getElementById("restartBtn").onclick=startGame;
+
+document.querySelectorAll("[data-key]").forEach(btn=>{
+ const k=btn.dataset.key;
+
+ btn.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+
+  if(k==="q")toggleHook();
+  else if(k===" ")attack();
+  else if(k==="e")special();
+  else if(k==="t"){
+   if(transformed)humanAgain();
+   else transform();
+  }else if(k==="shift")boost();
+  else keys[k]=true;
+ });
+
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>{
+  btn.addEventListener(ev,()=>keys[k]=false);
+ });
+});
+
+// =====================================
+// BUCLE
+// =====================================
+
+function loop(){
+ if(running){
+  update();
+  draw();
+ }
+ requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
